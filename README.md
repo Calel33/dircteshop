@@ -260,6 +260,7 @@ The starter kit includes a fully customizable theme system. You can customize co
 
 - `CONVEX_DEPLOYMENT` - Your Convex deployment URL
 - `NEXT_PUBLIC_CONVEX_URL` - Your Convex client URL
+- `NEXT_PUBLIC_CONVEX_SITE_URL` - Your Convex deployment site URL (`https://<deployment>.convex.site`), used by client-side photo uploads; distinct from `NEXT_PUBLIC_CONVEX_URL`
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` - Clerk publishable key
 - `CLERK_SECRET_KEY` - Clerk secret key
 - `NEXT_PUBLIC_CLERK_FRONTEND_API_URL` - Clerk frontend API URL (from JWT template)
@@ -280,7 +281,7 @@ The starter kit includes a fully customizable theme system. You can customize co
 ### Vercel Deployment (Recommended)
 
 1. Connect your repository to Vercel
-2. Set environment variables in Vercel dashboard
+2. Set environment variables in Vercel dashboard, including `NEXT_PUBLIC_CONVEX_SITE_URL` (`https://<deployment>.convex.site`). Set it before the frontend build — Next.js inlines `NEXT_PUBLIC_*` variables at build time, so a value added later only takes effect after a new build.
 3. Deploy automatically on push to main branch
 
 The project is optimized for Vercel with:
