@@ -1,8 +1,22 @@
 # Issue #74 — Context: Order protocol T0, repair environment + Convex codegen
 
+> **Pre-fix snapshot — describes the repository before PR #85 (captured 2026-10-20
+> from `D:\Dev\dircteshop-1`); superseded by PR #85's photos-panel upload
+> migration.** Every "current state" claim below is historical (*before PR #85*)
+> unless it is explicitly marked as a post-PR-#85 correction. Historical measurements
+> are preserved verbatim; they are not deleted.
+>
 > Explorer node output. Every claim below is backed by a path:line actually read in
 > `D:\Dev\dircteshop-1` on 2026-10-20 (local time ~11:55). This file records what
-> exists; it does not propose changes.
+> existed before PR #85; it does not propose changes.
+>
+> **Post-PR-#85 correction (current HEAD):** `app/owner/business/[id]/photos-panel.tsx:138-171`
+> now POSTs the raw file to `/photos/upload` with a bearer token
+> (`Authorization: Bearer <token>` from `useAuth().getToken({ template: 'convex' })`),
+> mirroring the menu item editor. No application code references `generateUploadUrl`
+> anymore, and both `photos-panel.tsx` and `menu-panel-item-editor.tsx` read
+> `NEXT_PUBLIC_CONVEX_SITE_URL`. Sections below marked *before PR #85* describe the
+> superseded state.
 
 ## Task contract
 
@@ -187,12 +201,12 @@ It was **not** created by untracked work.
 | `convex/businesses/photoStorage.test.ts:416` | `t.mutation(internal.businesses.photoUploads.backfillStorageUploads, {})` |
 | `convex/businesses/photoStorage.test.ts:428` | same, second idempotency call |
 | `convex/http.ts:7-11` | `import { UPLOAD_PATH, uploadPhoto, uploadPhotoOptions } from './businesses/photoUploads';` |
-| `app/owner/business/[id]/photos-panel.tsx:116` | `useMutation(api.businesses.photoUploads.generateUploadUrl)` |
+| `app/owner/business/[id]/photos-panel.tsx:116` | `useMutation(api.businesses.photoUploads.generateUploadUrl)` — *before PR #85*; migrated to the authenticated HTTP upload at PR #85 HEAD (see banner) |
 
 The generated API **does not** point at a non-existent module: the import target exists
 on disk and `api.d.ts` was regenerated 2026-10-20 05:14 (after `schema.ts` at 05:11).
 
-### 2.3 The actual TypeScript failure (`TS2339`)
+### 2.3 The actual TypeScript failure (`TS2339`) — *before PR #85*
 
 Reproduced with `node node_modules/typescript/bin/tsc --noEmit` (exit 1, one error):
 
@@ -201,6 +215,9 @@ app/owner/business/[id]/photos-panel.tsx(116,56): error TS2339:
 Property 'photoUploads' does not exist on type
 '{ adminMutations: …; adminOwnerActions: …; mutations: …; photoStorage: …; queries: …; }'.
 ```
+
+*(Measured before PR #85; at PR #85 HEAD `photos-panel.tsx` calls the
+`/photos/upload` HTTP route instead and the error is gone.)*
 
 Cause, measured:
 
@@ -219,8 +236,9 @@ Cause, measured:
 - `photos-panel.tsx` was **not** part of that commit's 7 files
   (`git show --stat f92f564`: `mutations.test.ts`, `mutations.ts`, `photoStorage.test.ts`,
   `photoStorage.ts`, `photoUploads.ts`, `http.ts`, `schema.ts`).
-- `app/owner/business/[id]/photos-panel.tsx` is **clean** in `git status` — the stale call
-  is committed at HEAD, so this is not a working-tree regression.
+- *Before PR #85:* `app/owner/business/[id]/photos-panel.tsx` is **clean** in `git status` — the stale call
+  was committed at the pre-fix HEAD, so this was not a working-tree regression. (PR #85
+  modifies `photos-panel.tsx` to use the authenticated HTTP upload.)
 
 Runtime note: `convex/_generated/api.js:21-23` exports `api = anyApi`, so the generated JS
 does not type-check the property at runtime; the call would target the removed
@@ -243,7 +261,7 @@ There is no `photoUploads` table. The upload registry table is `storageUploads`
 `DataModelFromSchemaDefinition<typeof schema>` from `../schema.js` (lines 10-19, 40-46),
 so table membership is type-derived, not code-generated per table.
 
-### 2.5 Correct upload pattern already in the tree
+### 2.5 Correct upload pattern already in the tree — *before PR #85*
 
 `app/owner/business/[id]/menu-panel-item-editor.tsx:76-94` implements the current
 HTTP flow:
@@ -272,18 +290,20 @@ and `:318` (`await getToken({ template: 'convex' })`), call at `:320`.
 `uploadErrorMessage` is `app/owner/business/[id]/menu-panel-helpers.ts:103-113`
 (reads `{ error }`, falls back to `The image upload failed (HTTP <status>). Try again.`).
 
-`NEXT_PUBLIC_CONVEX_SITE_URL` is present in `.env.local` (key list) and absent from
+*Before PR #85:* `NEXT_PUBLIC_CONVEX_SITE_URL` is present in `.env.local` (key list) and absent from
 `.env.example`. The only code reference in the repo is
-`menu-panel-item-editor.tsx:81`.
+`menu-panel-item-editor.tsx:81`. (At PR #85 HEAD both `photos-panel.tsx` and
+`menu-panel-item-editor.tsx` read `NEXT_PUBLIC_CONVEX_SITE_URL`, and `.env.example`
+documents it; see banner.)
 
 ---
 
-## 3. Consumers of the photo-upload surface
+## 3. Consumers of the photo-upload surface — *before PR #85*
 
 | Consumer | File:line | What it uses | Public/internal |
 |---|---|---|---|
-| Photos & Media panel | `app/owner/business/[id]/photos-panel.tsx:116` | `api.businesses.photoUploads.generateUploadUrl` (removed) | public (broken) |
-| Photos panel upload body | `app/owner/business/[id]/photos-panel.tsx:136-160` | calls the URL returned above, POSTs bytes, parses `readStorageId` | client |
+| Photos & Media panel | `app/owner/business/[id]/photos-panel.tsx:116` | `api.businesses.photoUploads.generateUploadUrl` (removed) — *before PR #85*; at HEAD the panel POSTs to `/photos/upload` with a bearer token (`photos-panel.tsx:138-171`) | public (broken before PR #85; fixed at PR #85 HEAD) |
+| Photos panel upload body | `app/owner/business/[id]/photos-panel.tsx:136-160` | calls the URL returned above, POSTs bytes, parses `readStorageId` — *before PR #85* | client |
 | Photos panel saved-URL read | `app/owner/business/[id]/photos-panel.tsx:118-121` | `api.businesses.photoStorage.photoUrls` | public, OK |
 | Photo panel host | `app/owner/business/[id]/editor-section-body.tsx:21` | `import { PhotosPanel } from './photos-panel'` | React |
 | Preview resolver | `app/owner/business/[id]/editor-preview.tsx:71-72` | `api.businesses.photoStorage.photoUrls` | public, OK |
@@ -291,8 +311,9 @@ and `:318` (`await getToken({ template: 'convex' })`), call at `:320`.
 | Backfill tests | `convex/businesses/photoStorage.test.ts:416,428` | `internal.businesses.photoUploads.backfillStorageUploads` | internal |
 | Menu item uploader (pattern) | `app/owner/business/[id]/menu-panel-item-editor.tsx:76-94,296,318-320` | `${NEXT_PUBLIC_CONVEX_SITE_URL}/photos/upload` + bearer token | HTTP |
 
-No other application file references `photoUploads`. Repo-wide search for
-`generateUploadUrl` returns only `photos-panel.tsx:116,137`.
+*Before PR #85:* no other application file references `photoUploads`. Repo-wide search for
+`generateUploadUrl` returns only `photos-panel.tsx:116,137`. (At PR #85 HEAD no
+application code references `generateUploadUrl`; see banner.)
 
 ---
 
@@ -361,18 +382,18 @@ resolve failure is real but is not on the build's resolution path.
   (`ERR_PNPM_PACKAGE_MANAGER_REMOVE_MODULES_DIR`) therefore remains unverified-on-disk,
   not disproven.
 
-### 4.6 Current command results (measured now)
+### 4.6 Command results (measured *before PR #85* — historical snapshot)
 
 | Command | Result | Exit |
 |---|---|---|
-| `node node_modules/typescript/bin/tsc --noEmit` | 1 error: `photos-panel.tsx(116,56) TS2339` | **1** |
+| `node node_modules/typescript/bin/tsc --noEmit` | 1 error: `photos-panel.tsx(116,56) TS2339` (*before PR #85*; fixed at PR #85 HEAD — see banner) | **1** |
 | `node node_modules/eslint/bin/eslint.js .` | 0 errors, 4 warnings (complexity at `app/admin/directory/directory-route.tsx:118`, `app/admin/directory/page.tsx:89,177`; max-lines at `convex/menus.ts:611`) | **0** |
 | `npm test` | verify-state-machine OK; **527** Node tests pass; then vitest **7 files / 41 tests pass** under `edge-runtime` | **0** |
 | `node node_modules/vitest/vitest.mjs run convex/orders.test.ts` | `Test Files 1 passed`, `Tests 10 passed`, 523 ms, environment 60 ms | **0** |
 | PostCSS/Tailwind probe | `POSTCSS OK len=130984` | 0 |
 | `next build` | **not run** — the user-owned dev server is live on `.next`; last recorded run is 2026-10-16 (`build-output.log`: `✓ Compiled successfully in 1979ms`, route table, no errors) | n/a |
 
-`build-output.log` (2026-10-16 17:42, untracked) is a **successful** full build log
+*Before PR #85:* `build-output.log` (2026-10-16 17:42, untracked) is a **successful** full build log
 (`✓ Compiled successfully`, `Finished TypeScript in 4.1s`, 13/13 static pages). It
 predates the 2026-10-19 B7 refactor that removed `generateUploadUrl`, which is why it
 does not show the current TS2339.
@@ -415,8 +436,9 @@ the user-edited files named in the issue. No other tracked file is modified.
 
 Combined `git diff --stat`: `5 files changed, 99 insertions(+), 13 deletions(-)`.
 
-`app/owner/business/[id]/photos-panel.tsx` — the file carrying the TS2339 — is **clean**
-(not in `git status`), so editing it does not touch user work.
+*Before PR #85:* `app/owner/business/[id]/photos-panel.tsx` — the file carrying the TS2339 — is **clean**
+(not in `git status`), so editing it does not touch user work. (PR #85 now edits
+`photos-panel.tsx` to use the authenticated HTTP upload.)
 
 Untracked artifacts present at the time of inspection include `docs/order-commitment-protocol.md`,
 `convex/orders.test.ts`, `build-output.log`, `tsc-output.log`, `lint-output.log`,
@@ -427,13 +449,13 @@ Untracked artifacts present at the time of inspection include `docs/order-commit
 
 ## 7. Import-graph / call-chain impact
 
-### 7.1 Changing the consumer (`photos-panel.tsx`)
+### 7.1 Changing the consumer (`photos-panel.tsx`) — *before PR #85*
 
 ```
 editor-section-body.tsx:21  ──imports──▶  photos-panel.tsx
-                                              │ L116 api.businesses.photoUploads.generateUploadUrl  (public, absent)
+                                              │ L116 api.businesses.photoUploads.generateUploadUrl  (public, absent)   [before PR #85]
                                               │ L118 api.businesses.photoStorage.photoUrls         (public, present)
-                                              │ L136-160 fetch(uploadUrl) → readStorageId
+                                              │ L136-160 fetch(uploadUrl) → readStorageId   [before PR #85; at HEAD L138-171 POSTs to /photos/upload]
                                               ▼
                                    photos-panel-helpers.ts  (readStorageId L31-40, messageForError L42, validateSelection L53)
 ```
@@ -499,14 +521,14 @@ than `schema.ts` (05:11) and `photoUploads.ts` (2026-10-19 13:59).
 2. **Photo upload surface, references, generated API, schema tables** → §2 (module exists;
    all `photoUploads` hits; `api.d.ts:33,81`; tables `businesses.photos`,
    `storageUploads`, `stylists.photoStorageId`).
-3. **Consumers** → §3 (only `photos-panel.tsx:116` is a public consumer; internal refs in
+3. **Consumers** → §3 (*before PR #85:* only `photos-panel.tsx:116` was a public consumer; internal refs in
    `http.ts`, `photoStorage.test.ts`, self).
 4. **`node_modules` state** → §4 (`@clerk/nextjs` and `@edge-runtime/vm` populated;
    top-level `@ampproject/remapping` missing but the build path resolves a copy under
    `.pnpm`; `.bin` has vitest/next/tsc; `.pnpm` entries confirmed; `.modules.yaml` read).
 5. **Test setup** → §5 (`edge-runtime`, `convex/**/*.test.ts`, 7 vitest files, green).
 6. **Five protected files** → §6 (all `M`, no other tracked modifications;
-   `photos-panel.tsx` clean).
+   `photos-panel.tsx` clean — *before PR #85*; PR #85 modifies it).
 7. **Call-chain impact** → §7.
 8. **Conventions** → §8.
 
@@ -518,9 +540,9 @@ than `schema.ts` (05:11) and `photoUploads.ts` (2026-10-19 13:59).
 | "`@ampproject/remapping` is missing (breaks the Tailwind build chain)" | Missing at top level, but the PostCSS chain resolves `@tailwindcss/node@4.1.11` from `.pnpm`, where `@ampproject/remapping` is linked; Tailwind compiles (`POSTCSS OK len=130984`) | §4.4 |
 | "`node_modules/.bin` lacks the vitest binary" | `node_modules/.bin/vitest` present (mtime 11:30:38) | §4.2 |
 | "a stale dev server holds `node_modules` so `pnpm install` fails" | A dev server is running (PID 11140/8656, started 11:30:45). A pnpm install completed at 11:30:38, 7 s before that start. A fresh install was not attempted here. | §0, §4.5 |
-| "generated API references `photoUploads` while the source file is `photoStorage.ts`" | Both `photoUploads.ts` and `photoStorage.ts` exist; the import target exists. `TS2339` arises because `photoUploads.ts` exports no public function (the `generateUploadUrl` mutation was removed in `f92f564`) while `photos-panel.tsx:116` still calls it | §2.1-2.3 |
+| "generated API references `photoUploads` while the source file is `photoStorage.ts`" | Both `photoUploads.ts` and `photoStorage.ts` exist; the import target exists. `TS2339` arises because `photoUploads.ts` exports no public function (the `generateUploadUrl` mutation was removed in `f92f564`) while `photos-panel.tsx:116` still calls it — *before PR #85*; at PR #85 HEAD `photos-panel.tsx:138-171` POSTs to `/photos/upload` with a bearer token | §2.1-2.3 |
 | "`npm test` fails (vitest binary missing)" | `npm test` exits 0: 527 node tests + 41 vitest tests | §4.6 |
-| "`tsc --noEmit` fails broadly on `@clerk`/`@dnd-kit` `TS2307`" | Exactly one error remains: `photos-panel.tsx(116,56) TS2339` | §4.6 |
+| "`tsc --noEmit` fails broadly on `@clerk`/`@dnd-kit` `TS2307`" | *Before PR #85:* exactly one error remained: `photos-panel.tsx(116,56) TS2339` (fixed at PR #85 HEAD — see banner) | §4.6 |
 
 ## 11. Unverified items (no claim made)
 
