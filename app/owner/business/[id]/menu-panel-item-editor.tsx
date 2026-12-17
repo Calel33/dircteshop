@@ -20,10 +20,10 @@ import {
   removeCustomizationOption,
   updateCustomizationGroup,
   updateCustomizationOption,
-  uploadErrorMessage,
 } from './menu-panel-helpers';
 import type { CustomizationGroupDraft, ItemDraft } from './menu-panel-helpers';
-import { messageForError, readStorageId } from './photos-panel-helpers';
+import { messageForError } from './photos-panel-helpers';
+import { uploadPhotoFile } from './upload-helpers';
 
 // The inline item editor for the owner Menu panel: core fields, availability,
 // image upload via the B7 endpoint, optional nutrition, and the nested
@@ -71,26 +71,6 @@ export function TextField({
       )}
     </div>
   );
-}
-
-async function uploadItemImage(
-  businessId: Id<'businesses'>,
-  file: File,
-  token: string,
-): Promise<Id<'_storage'>> {
-  const siteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
-  if (siteUrl === undefined || siteUrl.length === 0) {
-    throw new Error('Image uploads are not configured for this environment.');
-  }
-  const response = await fetch(`${siteUrl}/photos/upload?businessId=${businessId}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type },
-    body: file,
-  });
-  if (!response.ok) throw new Error(await uploadErrorMessage(response));
-  const storageId = readStorageId(await response.json());
-  if (storageId === null) throw new Error('The upload did not return an image id. Try again.');
-  return storageId;
 }
 
 function NutritionFields({
@@ -311,8 +291,7 @@ export function ItemEditor({
     setUploadNotice('');
     try {
       const token = await getToken({ template: 'convex' });
-      if (token === null) throw new Error('Your session expired. Reload the page and try again.');
-      const storageId = await uploadItemImage(businessId, file, token);
+      const storageId = await uploadPhotoFile({ businessId, file, token });
       onChange({ imageStorageId: storageId, imageUrl: null, imageName: file.name });
       setUploadNotice('Image uploaded. Save the item to attach it.');
     } catch (uploadFailure) {
