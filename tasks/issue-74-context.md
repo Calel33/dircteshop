@@ -263,8 +263,8 @@ so table membership is type-derived, not code-generated per table.
 
 ### 2.5 Correct upload pattern already in the tree — *before PR #85*
 
-`app/owner/business/[id]/menu-panel-item-editor.tsx:76-94` implements the current
-HTTP flow:
+`app/owner/business/[id]/menu-panel-item-editor.tsx:76-94` implemented the HTTP flow
+(*before PR #85*; at PR #85 HEAD the shared helper `upload-helpers.ts` owns it):
 
 ```ts
 async function uploadItemImage(businessId, file, token): Promise<Id<'_storage'>> {
@@ -366,7 +366,7 @@ application code references `generateUploadUrl`; see banner.)
   (lockfileVersion 3, `node_modules/@tailwindcss/node` 4.3.3).
 
 **Observed implication:** the historical `@ampproject/remapping` build error is not
-reproducible through the PostCSS/Tailwind chain in the current tree. It was last
+reproducible through the PostCSS/Tailwind chain in the tree before PR #85. It was last
 recorded in `docs/order-commitment-protocol.md:1795,1799`. The surviving top-level
 resolve failure is real but is not on the build's resolution path.
 
@@ -396,7 +396,7 @@ resolve failure is real but is not on the build's resolution path.
 *Before PR #85:* `build-output.log` (2026-10-16 17:42, untracked) is a **successful** full build log
 (`✓ Compiled successfully`, `Finished TypeScript in 4.1s`, 13/13 static pages). It
 predates the 2026-10-19 B7 refactor that removed `generateUploadUrl`, which is why it
-does not show the current TS2339.
+does not show the TS2339 that existed before PR #85 (fixed at PR #85 HEAD).
 
 ---
 
@@ -414,14 +414,14 @@ does not show the current TS2339.
 | Photo storage handler tests | `convex-test` (`convexTest(schema)`), imports `assertPhotoAttachmentsValid` directly, calls `api.businesses.photoStorage.photoUrls` and `internal.businesses.photoUploads.backfillStorageUploads` | `convex/businesses/photoStorage.test.ts:17,130,188,256-271,416-428` |
 | Header convention | each test file starts with a purpose comment and a `Run:` line | e.g. `photoStorage.test.ts:8`, `photos-panel.test.ts:7` |
 
-Test commands currently green: `npm test` (527 + 41) and the single-file vitest run.
+*Before PR #85:* test commands then green: `npm test` (527 + 41) and the single-file vitest run.
 `@edge-runtime/vm` is loaded successfully by the repo's own config (the run reports
 `environment 60ms`), so the workaround described at
 `docs/order-commitment-protocol.md:2088` (`--environment node`) is no longer needed.
 
 ---
 
-## 6. Protected files — current git status
+## 6. Protected files — git status *before PR #85*
 
 `git status --porcelain=v1` lists exactly five modified tracked files, and all five are
 the user-edited files named in the issue. No other tracked file is modified.
@@ -490,7 +490,7 @@ convex/_generated/api.d.ts:33,81 ──▶ businesses/photoUploads.js  (generate
 
 `convex/_generated/*` is CLI-owned (`convex/AGENTS.md`: "Never edit it by hand";
 `api.d.ts:7`: "To regenerate, run `npx convex dev`"). Regeneration writes
-`api.d.ts`, `api.js`, `dataModel.d.ts`, `server.d.ts`, `server.js`; `api.d.ts` currently
+`api.d.ts`, `api.js`, `dataModel.d.ts`, `server.d.ts`, `server.js`; *before PR #85* `api.d.ts`
 lists 40 modules (`api.d.ts:11-50`) and its mtime (2026-10-20 05:14) is already newer
 than `schema.ts` (05:11) and `photoUploads.ts` (2026-10-19 13:59).
 
@@ -544,12 +544,12 @@ than `schema.ts` (05:11) and `photoUploads.ts` (2026-10-19 13:59).
 | "`npm test` fails (vitest binary missing)" | `npm test` exits 0: 527 node tests + 41 vitest tests | §4.6 |
 | "`tsc --noEmit` fails broadly on `@clerk`/`@dnd-kit` `TS2307`" | *Before PR #85:* exactly one error remained: `photos-panel.tsx(116,56) TS2339` (fixed at PR #85 HEAD — see banner) | §4.6 |
 
-## 11. Unverified items (no claim made)
+## 11. Unverified items in the pre-fix snapshot (no claim made)
 
 - A fresh `pnpm install` exit code (not run: user-owned dev server holds the tree).
-- `next build` exit code in the current tree (not run: live dev server on `.next`;
+- `next build` exit code in the tree before PR #85 (not run: live dev server on `.next`;
   last recorded successful build is the 2026-10-16 log).
-- Whether `next build`'s TypeScript phase fails on the same single TS2339 (expected from
-  `tsc --noEmit`, not executed).
+- Whether `next build`'s TypeScript phase would have failed on the single TS2339 (expected
+  from the pre-fix `tsc --noEmit`, not executed).
 - Browser E2E (no order route under `app/order`; `Test-Path` recorded as false in
   `docs/order-commitment-protocol.md:1800`).
