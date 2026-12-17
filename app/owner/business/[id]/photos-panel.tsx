@@ -22,15 +22,14 @@ import { PHOTO_LIMITS } from '@/convex/businesses/photoPolicy';
 import { cn } from '@/lib/utils';
 
 import type { EditorSection } from './editor-types';
-import { uploadErrorMessage } from './menu-panel-helpers';
 import {
   messageForError,
-  readStorageId,
   stampOrdering,
   validateSelection,
   withAltText,
   type FormPhoto,
 } from './photos-panel-helpers';
+import { uploadPhotoFile } from './upload-helpers';
 
 // B7 (issue #7): the real Photos & Media panel. Uploads POST the bytes to the
 // authenticated `/photos/upload` HTTP action with the Clerk bearer token, then
@@ -136,38 +135,8 @@ export function PhotosPanel({
   const savedStorageIds = new Set(savedPhotos.map((photo) => photo.storageId));
 
   async function uploadPhoto(file: File): Promise<Id<'_storage'>> {
-    const siteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
-    if (siteUrl === undefined || siteUrl.length === 0) {
-      throw new Error('photo uploads are not configured for this environment.');
-    }
-
     const token = await getToken({ template: 'convex' });
-    if (token === null) {
-      throw new Error('your session expired. Reload the page and try again.');
-    }
-
-    const response = await fetch(`${siteUrl}/photos/upload?businessId=${businessId}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type },
-      body: file,
-    });
-
-    if (!response.ok) {
-      throw new Error(await uploadErrorMessage(response));
-    }
-
-    let payload: unknown;
-    try {
-      payload = await response.json();
-    } catch {
-      throw new Error('the upload returned an unreadable response. Try again.');
-    }
-
-    const storageId = readStorageId(payload);
-    if (storageId === null) {
-      throw new Error('the upload did not return a photo id. Try again.');
-    }
-    return storageId;
+    return uploadPhotoFile({ businessId, file, token });
   }
 
   /** Uploads an accepted batch; always clears the busy signal when it settles. */
